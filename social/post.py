@@ -74,7 +74,16 @@ def load(n, d):
     p = os.path.join(ROOT, n)
     return json.load(open(p)) if os.path.exists(p) else d
 
+def test_only(net):
+    # post the first queued post to one network only, without moving the queue (to check a new account)
+    item = load('queue.json', [])[0]; local = os.path.join(os.path.dirname(ROOT), item['image'])
+    fn = {'bluesky': post_bluesky, 'mastodon': post_mastodon}.get(net)
+    if not fn: raise SystemExit('Unknown network: ' + net)
+    r = fn(item, local); print(r or ('%s is not set up: its secrets are missing.' % net))
+    if not r: raise SystemExit(1)
+
 def main():
+    if os.environ.get('ONLY', '').strip(): return test_only(os.environ['ONLY'].strip().lower())
     queue, state, rel = load('queue.json', []), load('posted.json', {'done': [], 'log': []}), load('release.json', [])
     item, from_rel = None, False
     if rel: item, from_rel = rel[0], True

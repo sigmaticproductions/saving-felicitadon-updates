@@ -8,6 +8,10 @@ on:
         description: 'Only show what would be posted'
         type: boolean
         default: false
+      only:
+        description: 'Test one network only (bluesky or mastodon), without moving the queue'
+        type: string
+        default: ''
 permissions:
   contents: write
 concurrency: social
@@ -24,6 +28,7 @@ jobs:
           MASTODON_INSTANCE: ${{ secrets.MASTODON_INSTANCE }}
           MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run }}
+          ONLY: ${{ inputs.only }}
         run: python3 social/post.py
       - name: Remember what went out
         run: |
