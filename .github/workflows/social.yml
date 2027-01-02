@@ -19,6 +19,10 @@ jobs:
       - name: Post the next one
         env:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+          MASTODON_INSTANCE: ${{ secrets.MASTODON_INSTANCE }}
+          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: python3 social/post.py
       - name: Remember what went out
