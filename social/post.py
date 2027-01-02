@@ -17,7 +17,7 @@ def api(path, params=None, post=False):
     try:
         with urllib.request.urlopen(req, timeout=60) as r: return json.loads(r.read())
     except urllib.error.HTTPError as e:
-        raise SystemExit('Meta API error on %s: %s' % (path, e.read().decode()[:500]))
+        raise RuntimeError('Meta API error on %s: %s' % (path, e.read().decode()[:500]))
 
 def load(n, d):
     p = os.path.join(ROOT, n)
@@ -52,10 +52,28 @@ def main():
             time.sleep(5)
         r2 = api(ig + '/media_publish', {'creation_id': c}, post=True); done.append('instagram %s' % r2.get('id'))
     else: print('No Instagram account is linked to this Page: posted to Facebook only.')
+    # Stories: the same post as a full-screen story on Instagram and on the Facebook Page
+    st = item.get('story')
+    if st:
+        simg = REPO_RAW + st
+        if ig:
+            try:
+                c = api(ig + '/media', {'image_url': simg, 'media_type': 'STORIES'}, post=True)['id']
+                for _ in range(30):
+                    if api(c, {'fields': 'status_code'}).get('status_code') == 'FINISHED': break
+                    time.sleep(5)
+                done.append('instagram story %s' % api(ig + '/media_publish', {'creation_id': c}, post=True).get('id'))
+            except Exception as e: print('Instagram story skipped:', e)
+        try:
+            ph = api(page + '/photos', {'url': simg, 'published': 'false'}, post=True)['id']
+            done.append('facebook story %s' % api(page + '/photo_stories', {'photo_id': ph}, post=True).get('post_id', 'ok'))
+        except Exception as e: print('Facebook story skipped:', e)
     if from_rel: rel.pop(0); json.dump(rel, open(os.path.join(ROOT, 'release.json'), 'w'), indent=1, ensure_ascii=False)
     else: state['done'].append(item['id'])
     state['log'] = ([{'t': time.strftime('%Y-%m-%d %H:%M'), 'id': item['id'], 'where': done}] + state.get('log', []))[:60]
     json.dump(state, open(os.path.join(ROOT, 'posted.json'), 'w'), indent=1)
     print('Posted:', ', '.join(done))
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    try: main()
+    except RuntimeError as e: raise SystemExit(str(e))
